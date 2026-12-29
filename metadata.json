@@ -1,0 +1,6 @@
+{
+  "name": "Online Examination System",
+  "description": "A modern college Online Examination System portal for Database Systems built for the Department of Artificial Intelligence and Data Science.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
