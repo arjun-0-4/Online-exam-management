@@ -1,35 +1,118 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityItem,
+  AdminPage,
   AppPage,
   ExamRecord,
+  ExamReminderRecord,
   ExamResultRecord,
+  NotificationItem,
+  PortalPreferences,
+  ProfileEditableDetails,
   QuestionRecord,
+  StudentPage,
   StudentRecord,
+  SubjectSyllabusRecord,
+  SupportTicketRecord,
+  TopicRecord,
   UserRole,
   UserSession,
 } from './types/exam';
+import {
+  clearAllDemoStorage,
+  loadReminders,
+  loadStoredActivities,
+  loadStoredExams,
+  loadStoredNotifications,
+  loadStoredPreferences,
+  loadStoredProfile,
+  loadStoredQuestions,
+  loadStoredResults,
+  loadStoredStudents,
+  loadStoredSyllabi,
+  loadStoredTickets,
+  loadStoredTopics,
+  saveReminders,
+  saveStoredActivities,
+  saveStoredExams,
+  saveStoredNotifications,
+  saveStoredPreferences,
+  saveStoredProfile,
+  saveStoredQuestions,
+  saveStoredResults,
+  saveStoredStudents,
+  saveStoredSyllabi,
+  saveStoredTickets,
+  saveStoredTopics,
+} from './services/storageService';
 import {
   ASSETS,
   CURRENT_ADMIN,
   CURRENT_STUDENT,
   INITIAL_ACTIVITY,
   INITIAL_EXAMS,
+  INITIAL_NOTIFICATIONS,
+  INITIAL_PREFERENCES,
   INITIAL_QUESTIONS,
   INITIAL_RESULTS,
   INITIAL_STUDENTS,
+  INITIAL_SUPPORT_TICKETS,
+  INITIAL_SYLLABI,
+  INITIAL_TOPICS,
 } from './data/mockData';
 import { AppShell } from './components/layout/AppShell';
 import { Toast, ToastMessage } from './components/common/Toast';
 import { LoginPage } from './pages/LoginPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { HelpSupportPage } from './pages/HelpSupportPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { StudentManagement } from './pages/admin/StudentManagement';
 import { ExamManagement } from './pages/admin/ExamManagement';
+import { CreateExamPage } from './pages/admin/CreateExamPage';
+import { ExamQuestionStudio } from './pages/admin/ExamQuestionStudio';
 import { QuestionManagement } from './pages/admin/QuestionManagement';
+import { SyllabusManagement } from './pages/admin/SyllabusManagement';
+import { TopicsManagement } from './pages/admin/TopicsManagement';
+import { AdminResultsPage } from './pages/admin/AdminResultsPage';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 import { StudentDashboard } from './pages/student/StudentDashboard';
+import { PerformanceAnalyticsPage } from './pages/student/PerformanceAnalyticsPage';
+import { StudentSyllabusPage } from './pages/student/StudentSyllabusPage';
+import { StudentTopicsPage } from './pages/student/StudentTopicsPage';
 import { ExamInterface } from './pages/student/ExamInterface';
 import { ResultsPage } from './pages/student/ResultsPage';
 import { ExamHistory } from './pages/student/ExamHistory';
+
+const ADMIN_PAGES = new Set<AppPage>([
+  'admin-dashboard',
+  'students',
+  'exams',
+  'create-exam',
+  'exam-questions',
+  'questions',
+  'syllabus',
+  'topics',
+  'admin-results',
+  'admin-support',
+  'admin-settings',
+  'admin-profile',
+]);
+
+const STUDENT_PAGES = new Set<AppPage>([
+  'student-dashboard',
+  'available-exams',
+  'completed-exams',
+  'upcoming-exams',
+  'exam-interface',
+  'results',
+  'performance-analytics',
+  'exam-history',
+  'student-syllabus',
+  'student-topics',
+  'student-support',
+  'student-profile',
+]);
 
 const PAGE_META: Record<
   Exclude<AppPage, 'login' | 'exam-interface'>,
@@ -40,50 +123,171 @@ const PAGE_META: Record<
     breadcrumb: 'Admin Portal / Overview',
   },
   students: {
-    title: 'Student Management',
-    breadcrumb: 'Admin Portal / Students',
+    title: 'Students',
+    breadcrumb: 'Admin Portal / Student Management',
   },
   exams: {
-    title: 'Exam Management',
-    breadcrumb: 'Admin Portal / Examinations',
+    title: 'Exams',
+    breadcrumb: 'Admin Portal / Examination Management',
+  },
+  'create-exam': {
+    title: 'Create Examination',
+    breadcrumb: 'Admin Portal / Exams / Create Exam',
+  },
+  'exam-questions': {
+    title: 'Question Studio',
+    breadcrumb: 'Admin Portal / Exams / Question Builder',
   },
   questions: {
     title: 'Question Bank',
     breadcrumb: 'Admin Portal / Question Management',
   },
+  syllabus: {
+    title: 'Syllabus',
+    breadcrumb: 'Admin Portal / Curriculum / Syllabus',
+  },
+  topics: {
+    title: 'Topics',
+    breadcrumb: 'Admin Portal / Curriculum / Topics',
+  },
+  'admin-results': {
+    title: 'Results & Reports',
+    breadcrumb: 'Admin Portal / Results & Reports',
+  },
+  'admin-support': {
+    title: 'Help & Support',
+    breadcrumb: 'Admin Portal / Support Management',
+  },
+  'admin-settings': {
+    title: 'Settings',
+    breadcrumb: 'Admin Portal / Portal Settings',
+  },
+  'admin-profile': {
+    title: 'Admin Profile',
+    breadcrumb: 'Admin Portal / Profile',
+  },
   'student-dashboard': {
     title: 'Student Dashboard',
     breadcrumb: 'Student Portal / Overview',
   },
+  'available-exams': {
+    title: 'Available Exams',
+    breadcrumb: 'Student Portal / Available Exams',
+  },
+  'completed-exams': {
+    title: 'Completed Exams',
+    breadcrumb: 'Student Portal / Completed Exams',
+  },
+  'upcoming-exams': {
+    title: 'Upcoming Exams & Reminders',
+    breadcrumb: 'Student Portal / Schedule',
+  },
   results: {
-    title: 'Examination Results',
-    breadcrumb: 'Student Portal / Results',
+    title: 'My Results',
+    breadcrumb: 'Student Portal / Examination Results',
+  },
+  'performance-analytics': {
+    title: 'Performance Analytics',
+    breadcrumb: 'Student Portal / Analytics',
   },
   'exam-history': {
     title: 'Exam History',
     breadcrumb: 'Student Portal / History',
+  },
+  'student-syllabus': {
+    title: 'Syllabus',
+    breadcrumb: 'Student Portal / Assigned Syllabus (Read-only)',
+  },
+  'student-topics': {
+    title: 'Topics',
+    breadcrumb: 'Student Portal / Subject Topics (Read-only)',
+  },
+  'student-support': {
+    title: 'Help & Support',
+    breadcrumb: 'Student Portal / Help Center',
+  },
+  'student-profile': {
+    title: 'Profile',
+    breadcrumb: 'Student Portal / Account Profile',
+  },
+  'not-found': {
+    title: 'Page Not Found',
+    breadcrumb: 'Error 404',
   },
 };
 
 export default function App() {
   const [session, setSession] = useState<UserSession | null>(null);
   const [page, setPage] = useState<AppPage>('login');
+  const [attemptedPage, setAttemptedPage] = useState<string | undefined>(
+    undefined
+  );
 
-  // Local demo state (ready to be replaced with Flask + MySQL REST API calls)
-  const [students, setStudents] = useState<StudentRecord[]>(INITIAL_STUDENTS);
-  const [exams, setExams] = useState<ExamRecord[]>(INITIAL_EXAMS);
-  const [questions, setQuestions] =
-    useState<QuestionRecord[]>(INITIAL_QUESTIONS);
-  const [results, setResults] = useState<ExamResultRecord[]>(INITIAL_RESULTS);
-  const [activities, setActivities] =
-    useState<ActivityItem[]>(INITIAL_ACTIVITY);
+  // Local demo state persisted to localStorage (ready for Flask + MySQL REST API)
+  const [students, setStudents] = useState<StudentRecord[]>(() =>
+    loadStoredStudents(INITIAL_STUDENTS)
+  );
+  const [exams, setExams] = useState<ExamRecord[]>(() =>
+    loadStoredExams(INITIAL_EXAMS)
+  );
+  const [questions, setQuestions] = useState<QuestionRecord[]>(() =>
+    loadStoredQuestions(INITIAL_QUESTIONS)
+  );
+  const [results, setResults] = useState<ExamResultRecord[]>(() =>
+    loadStoredResults(INITIAL_RESULTS)
+  );
+  const [activities, setActivities] = useState<ActivityItem[]>(() =>
+    loadStoredActivities(INITIAL_ACTIVITY)
+  );
+  const [reminders, setReminders] = useState<Record<string, ExamReminderRecord>>(
+    () => loadReminders()
+  );
+  const [syllabi, setSyllabi] = useState<SubjectSyllabusRecord[]>(() =>
+    loadStoredSyllabi(INITIAL_SYLLABI)
+  );
+  const [topics, setTopics] = useState<TopicRecord[]>(() =>
+    loadStoredTopics(INITIAL_TOPICS)
+  );
+  const [tickets, setTickets] = useState<SupportTicketRecord[]>(() =>
+    loadStoredTickets(INITIAL_SUPPORT_TICKETS)
+  );
+  const [preferences, setPreferences] = useState<PortalPreferences>(() =>
+    loadStoredPreferences(INITIAL_PREFERENCES)
+  );
+  const [notifications, setNotifications] = useState<NotificationItem[]>(() =>
+    loadStoredNotifications(INITIAL_NOTIFICATIONS)
+  );
 
   const [activeExam, setActiveExam] = useState<ExamRecord | null>(null);
+  const [activeStudioExamId, setActiveStudioExamId] = useState<string | null>(
+    null
+  );
   const [selectedResultId, setSelectedResultId] = useState<string | null>(
-    INITIAL_RESULTS[0]?.id ?? null
+    () => loadStoredResults(INITIAL_RESULTS)[0]?.id ?? null
   );
   const [questionExamFilter, setQuestionExamFilter] = useState<string>('All');
+  const [questionTopicFilter, setQuestionTopicFilter] = useState<string>('All');
+  const [topicsSyllabusFilter, setTopicsSyllabusFilter] = useState<string>('All');
+  const [quickCreateTarget, setQuickCreateTarget] = useState<
+    'student' | 'exam' | 'question' | null
+  >(null);
+  const [adminResultDetailId, setAdminResultDetailId] = useState<string | null>(
+    null
+  );
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  // Sync demo data to localStorage for refresh persistence
+  useEffect(() => saveStoredStudents(students), [students]);
+  useEffect(() => saveStoredExams(exams), [exams]);
+  useEffect(() => saveStoredQuestions(questions), [questions]);
+  useEffect(() => saveStoredResults(results), [results]);
+  useEffect(() => saveStoredActivities(activities), [activities]);
+  useEffect(() => saveReminders(reminders), [reminders]);
+  useEffect(() => saveStoredSyllabi(syllabi), [syllabi]);
+  useEffect(() => saveStoredTopics(topics), [topics]);
+  useEffect(() => saveStoredTickets(tickets), [tickets]);
+  useEffect(() => saveStoredPreferences(preferences), [preferences]);
+  useEffect(() => saveStoredNotifications(notifications), [notifications]);
 
   const showToast = useCallback(
     (text: string, tone: ToastMessage['tone'] = 'success') => {
@@ -118,40 +322,131 @@ export default function App() {
     []
   );
 
+  const pushNotification = useCallback(
+    (
+      title: string,
+      message: string,
+      role: NotificationItem['role'],
+      targetPage?: AppPage
+    ) => {
+      setNotifications((prev) => [
+        {
+          id: `NOTIF-${Date.now()}`,
+          title,
+          message,
+          timestamp: 'Just now',
+          role,
+          read: false,
+          targetPage,
+        },
+        ...prev,
+      ]);
+    },
+    []
+  );
+
   const handleLogin = (role: UserRole, email: string) => {
     if (role === 'admin') {
-      setSession({
-        role: 'admin',
-        id: CURRENT_ADMIN.id,
+      const saved = loadStoredProfile('admin', {
         name: CURRENT_ADMIN.name,
         email,
         department: CURRENT_ADMIN.department,
+        title: 'Exam Controller',
+      });
+      setSession({
+        role: 'admin',
+        id: CURRENT_ADMIN.id,
+        name: saved.name,
+        email: email || saved.email,
+        department: saved.department,
+        title: saved.title ?? 'Exam Controller',
         avatarUrl: ASSETS.adminAvatar,
       });
       setPage('admin-dashboard');
       showToast('Signed in to the Admin Portal.');
     } else {
-      setSession({
-        role: 'student',
-        id: CURRENT_STUDENT.id,
+      const saved = loadStoredProfile('student', {
         name: CURRENT_STUDENT.name,
         email,
         department: CURRENT_STUDENT.department,
         year: CURRENT_STUDENT.year,
+        semester: CURRENT_STUDENT.semester,
+      });
+      setSession({
+        role: 'student',
+        id: CURRENT_STUDENT.id,
+        name: saved.name,
+        email: email || saved.email,
+        department: saved.department,
+        year: saved.year ?? CURRENT_STUDENT.year,
+        semester: saved.semester ?? CURRENT_STUDENT.semester,
         avatarUrl: ASSETS.studentAvatar,
       });
       setPage('student-dashboard');
-      showToast(`Welcome back, ${CURRENT_STUDENT.name}.`);
+      showToast(`Welcome back, ${saved.name}.`);
     }
   };
 
   const handleLogout = () => {
     setSession(null);
     setActiveExam(null);
+    setActiveStudioExamId(null);
+    setQuickCreateTarget(null);
+    setAdminResultDetailId(null);
     setPage('login');
   };
 
-  // Admin CRUD Handlers
+  const handleSaveProfile = (details: ProfileEditableDetails) => {
+    if (!session) return;
+    saveStoredProfile(session.role, details);
+    setSession((prev) =>
+      prev
+        ? {
+            ...prev,
+            name: details.name,
+            email: details.email,
+            department: details.department,
+            year: details.year ?? prev.year,
+            semester: details.semester ?? prev.semester,
+            title: details.title ?? prev.title,
+          }
+        : prev
+    );
+    showToast('Profile details updated.');
+  };
+
+  // Role-based access guard
+  const handleNavigate = (nextPage: AppPage) => {
+    if (session) {
+      if (session.role === 'student' && ADMIN_PAGES.has(nextPage)) {
+        setAttemptedPage(nextPage);
+        setPage('not-found');
+        showToast('Access restricted: Admin permission required.', 'info');
+        return;
+      }
+      if (session.role === 'admin' && STUDENT_PAGES.has(nextPage)) {
+        setAttemptedPage(nextPage);
+        setPage('not-found');
+        showToast('This view is reserved for students.', 'info');
+        return;
+      }
+    }
+
+    if (nextPage === 'questions') {
+      setQuestionExamFilter('All');
+      setQuestionTopicFilter('All');
+    }
+    if (nextPage === 'topics' || nextPage === 'student-topics') {
+      setTopicsSyllabusFilter('All');
+    }
+    if (nextPage === 'admin-results') {
+      setAdminResultDetailId(null);
+    }
+    setAttemptedPage(undefined);
+    setPage(nextPage);
+  };
+
+  // Admin Student CRUD
   const handleAddStudent = (student: StudentRecord) => {
     setStudents((prev) => [student, ...prev]);
     addActivity(
@@ -175,6 +470,7 @@ export default function App() {
     showToast(`Removed ${target?.name ?? 'student'} from roster.`, 'info');
   };
 
+  // Admin Exam CRUD
   const handleAddExam = (exam: ExamRecord) => {
     setExams((prev) => [exam, ...prev]);
     addActivity(
@@ -189,6 +485,14 @@ export default function App() {
     setExams((prev) =>
       prev.map((item) => (item.id === exam.id ? exam : item))
     );
+    if (exam.status === 'Active') {
+      pushNotification(
+        'Exam Published',
+        `${exam.code} (${exam.title}) is now open for student attempts.`,
+        'student',
+        'available-exams'
+      );
+    }
     showToast(`Updated examination "${exam.title}".`);
   };
 
@@ -198,26 +502,223 @@ export default function App() {
     showToast(`Deleted "${target?.title ?? 'examination'}".`, 'info');
   };
 
+  // Admin Question CRUD
   const handleAddQuestion = (question: QuestionRecord) => {
-    setQuestions((prev) => [question, ...prev]);
+    setQuestions((prev) => [...prev, question]);
     addActivity(
-      'New MCQ added to question bank',
+      `New ${question.type ?? 'MCQ'} question added${
+        question.source === 'AI' ? ' (AI Draft)' : ''
+      }`,
       `${question.topic} · ${question.marks} marks`,
       'question'
     );
-    showToast('Added MCQ question to the bank.');
+    showToast(
+      question.reviewStatus === 'Draft'
+        ? 'Question saved as Draft.'
+        : 'Added question to the bank.'
+    );
+  };
+
+  const handleAddManyQuestions = (newQuestions: QuestionRecord[]) => {
+    if (newQuestions.length === 0) return;
+    setQuestions((prev) => [...prev, ...newQuestions]);
+    addActivity(
+      `${newQuestions.length} AI draft question(s) added`,
+      `Pending staff review & approval`,
+      'question'
+    );
+    showToast(
+      `Added ${newQuestions.length} draft question(s) to the exam question bank.`
+    );
+  };
+
+  const handleReorderExamQuestions = (examId: string, orderedIds: string[]) => {
+    const orderMap = new Map(orderedIds.map((id, idx) => [id, idx + 1]));
+    setQuestions((prev) =>
+      prev.map((item) =>
+        item.examId === examId && orderMap.has(item.id)
+          ? { ...item, order: orderMap.get(item.id) }
+          : item
+      )
+    );
+  };
+
+  const handleApproveAllDrafts = (examId: string) => {
+    let count = 0;
+    setQuestions((prev) =>
+      prev.map((item) => {
+        if (
+          item.examId === examId &&
+          (item.reviewStatus === 'Draft' ||
+            item.reviewStatus === 'Pending Review')
+        ) {
+          count += 1;
+          return { ...item, reviewStatus: 'Approved' };
+        }
+        return item;
+      })
+    );
+    if (count > 0) {
+      showToast(`Approved ${count} question(s).`);
+    }
+  };
+
+  const handleUpdateResult = (
+    updated: ExamResultRecord,
+    publishedNow: boolean
+  ) => {
+    setResults((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+    if (publishedNow) {
+      addActivity(
+        `Final result published: ${updated.studentName}`,
+        `${updated.examCode} · ${updated.marksObtained}/${updated.totalMarks} (${updated.percentage}%)`,
+        'submission'
+      );
+      pushNotification(
+        'Final Result Published',
+        `${updated.examCode} manual evaluation complete: ${updated.marksObtained}/${updated.totalMarks} (${updated.percentage}%).`,
+        'student',
+        'results'
+      );
+      showToast(`Published final result for ${updated.studentName}.`);
+    } else {
+      showToast('Saved evaluation progress.', 'info');
+    }
   };
 
   const handleUpdateQuestion = (question: QuestionRecord) => {
     setQuestions((prev) =>
       prev.map((item) => (item.id === question.id ? question : item))
     );
-    showToast('Updated MCQ question.');
+    showToast('Updated question.');
   };
 
   const handleDeleteQuestion = (id: string) => {
     setQuestions((prev) => prev.filter((item) => item.id !== id));
-    showToast('Deleted MCQ question.', 'info');
+    showToast('Deleted question.', 'info');
+  };
+
+  // Admin Syllabus CRUD (reflects immediately in student read-only view)
+  const handleAddSyllabus = (item: SubjectSyllabusRecord) => {
+    setSyllabi((prev) => [item, ...prev]);
+    addActivity(
+      `Syllabus added: ${item.name}`,
+      `${item.code} · ${item.year} · ${item.status}`,
+      'syllabus'
+    );
+    if (item.status === 'Published') {
+      pushNotification(
+        'New Syllabus Published',
+        `${item.code} — ${item.name} syllabus is now available.`,
+        'student',
+        'student-syllabus'
+      );
+    }
+    showToast(`Created syllabus for "${item.name}".`);
+  };
+
+  const handleUpdateSyllabus = (item: SubjectSyllabusRecord) => {
+    setSyllabi((prev) => prev.map((s) => (s.id === item.id ? item : s)));
+    addActivity(
+      `Syllabus updated: ${item.name}`,
+      `${item.code} · ${item.status}`,
+      'syllabus'
+    );
+    showToast(`Updated syllabus "${item.name}".`);
+  };
+
+  const handleDeleteSyllabus = (id: string) => {
+    const target = syllabi.find((s) => s.id === id);
+    setSyllabi((prev) => prev.filter((s) => s.id !== id));
+    showToast(`Deleted syllabus "${target?.name ?? 'item'}".`, 'info');
+  };
+
+  // Admin Topics CRUD (reflects immediately in student read-only view)
+  const handleAddTopic = (topic: TopicRecord) => {
+    setTopics((prev) => [topic, ...prev]);
+    addActivity(
+      `Topic added: ${topic.title}`,
+      `${topic.subject} · ${topic.unit}`,
+      'syllabus'
+    );
+    showToast(`Added topic "${topic.title}".`);
+  };
+
+  const handleUpdateTopic = (topic: TopicRecord) => {
+    setTopics((prev) => prev.map((t) => (t.id === topic.id ? topic : t)));
+    showToast(`Updated topic "${topic.title}".`);
+  };
+
+  const handleDeleteTopic = (id: string) => {
+    const target = topics.find((t) => t.id === id);
+    setTopics((prev) => prev.filter((t) => t.id !== id));
+    showToast(`Deleted topic "${target?.title ?? 'topic'}".`, 'info');
+  };
+
+  // Support Tickets (shared between Student & Admin)
+  const handleCreateTicket = (ticket: SupportTicketRecord) => {
+    setTickets((prev) => [ticket, ...prev]);
+    addActivity(
+      `Support ticket raised: ${ticket.id}`,
+      `${ticket.requesterName} · ${ticket.category}`,
+      'support'
+    );
+    pushNotification(
+      `New Support Ticket (${ticket.id})`,
+      `${ticket.requesterName}: ${ticket.subject}`,
+      'admin',
+      'admin-support'
+    );
+    showToast(`Submitted support ticket ${ticket.id}.`);
+  };
+
+  const handleUpdateTicket = (ticket: SupportTicketRecord) => {
+    setTickets((prev) => prev.map((t) => (t.id === ticket.id ? ticket : t)));
+    if (ticket.requesterRole === 'student') {
+      pushNotification(
+        `Ticket ${ticket.id} Updated`,
+        `Status is now "${ticket.status}". Open Help & Support to read the response.`,
+        'student',
+        'student-support'
+      );
+    }
+    showToast(`Updated ticket ${ticket.id} (${ticket.status}).`);
+  };
+
+  const handleDeleteTicket = (id: string) => {
+    setTickets((prev) => prev.filter((t) => t.id !== id));
+    showToast(`Removed ticket ${id}.`, 'info');
+  };
+
+  // Reminders (duplicate-safe & persistent)
+  const handleToggleReminder = (exam: ExamRecord) => {
+    if (reminders[exam.id]) {
+      showToast('Reminder is already set for this examination.', 'info');
+      return;
+    }
+    setReminders((prev) => ({
+      ...prev,
+      [exam.id]: {
+        examId: exam.id,
+        examTitle: exam.title,
+        examCode: exam.code,
+        subject: exam.subject,
+        scheduledDate: exam.scheduledDate,
+        scheduledTime: exam.scheduledTime,
+        createdAt: new Date().toISOString(),
+      },
+    }));
+    showToast(`Reminder saved for "${exam.title}".`);
+  };
+
+  const handleCancelReminder = (examId: string) => {
+    setReminders((prev) => {
+      if (!prev[examId]) return prev;
+      const next = { ...prev };
+      delete next[examId];
+      return next;
+    });
+    showToast('Exam reminder cancelled.', 'info');
   };
 
   // Student Exam Flow
@@ -236,9 +737,17 @@ export default function App() {
       `Scored ${result.marksObtained}/${result.totalMarks} (${result.percentage}%)`,
       'submission'
     );
+    pushNotification(
+      'Exam Result Ready',
+      `${result.examCode} graded: ${result.marksObtained}/${result.totalMarks} (${result.percentage}%).`,
+      'student',
+      'results'
+    );
     showToast(
       result.autoSubmitted
-        ? 'Time expired — exam auto-submitted.'
+        ? result.autoSubmitReason === 'violations'
+          ? 'Focus warning limit reached — exam auto-submitted.'
+          : 'Time expired — exam auto-submitted.'
         : 'Examination submitted successfully.'
     );
   };
@@ -248,16 +757,77 @@ export default function App() {
     setPage('results');
   };
 
-  const handleNavigate = (nextPage: AppPage) => {
-    if (nextPage === 'questions') {
+  const handleAdminQuickAction = (
+    action: 'create-exam' | 'add-student' | 'add-question' | 'view-results'
+  ) => {
+    if (action === 'create-exam') {
+      setPage('create-exam');
+    } else if (action === 'add-student') {
+      setQuickCreateTarget('student');
+      setPage('students');
+    } else if (action === 'add-question') {
       setQuestionExamFilter('All');
+      setQuestionTopicFilter('All');
+      setQuickCreateTarget('question');
+      setPage('questions');
+    } else {
+      setAdminResultDetailId(null);
+      setPage('admin-results');
     }
-    setPage(nextPage);
+  };
+
+  const handleCreateExamAndContinue = (exam: ExamRecord) => {
+    const withDefaultPolicy: ExamRecord = {
+      ...exam,
+      monitoring: exam.monitoring ?? {
+        warningLimit: preferences.defaultWarningLimit,
+        autoSubmitOnViolation: preferences.autoSubmitOnViolationDefault,
+      },
+    };
+    handleAddExam(withDefaultPolicy);
+    setActiveStudioExamId(withDefaultPolicy.id);
+    setPage('exam-questions');
   };
 
   const handleManageQuestionsForExam = (examId: string) => {
-    setQuestionExamFilter(examId);
-    setPage('questions');
+    setActiveStudioExamId(examId);
+    setPage('exam-questions');
+  };
+
+  const handleMarkNotificationRead = (id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+    );
+  };
+
+  const handleMarkAllNotificationsRead = () => {
+    if (!session) return;
+    setNotifications((prev) =>
+      prev.map((n) =>
+        n.role === 'all' || n.role === session.role ? { ...n, read: true } : n
+      )
+    );
+  };
+
+  const handleSavePreferences = (prefs: PortalPreferences) => {
+    setPreferences(prefs);
+    showToast('Portal preferences saved.');
+  };
+
+  const handleResetDemoData = () => {
+    clearAllDemoStorage();
+    setStudents(INITIAL_STUDENTS);
+    setExams(INITIAL_EXAMS);
+    setQuestions(INITIAL_QUESTIONS);
+    setResults(INITIAL_RESULTS);
+    setActivities(INITIAL_ACTIVITY);
+    setReminders({});
+    setSyllabi(INITIAL_SYLLABI);
+    setTopics(INITIAL_TOPICS);
+    setTickets(INITIAL_SUPPORT_TICKETS);
+    setPreferences(INITIAL_PREFERENCES);
+    setNotifications(INITIAL_NOTIFICATIONS);
+    showToast('Local demo data restored to defaults.');
   };
 
   // Login Screen
@@ -270,9 +840,15 @@ export default function App() {
     );
   }
 
-  // Distraction-Free Examination Interface
+  // Distraction-Free Examination Interface (only approved questions, ordered)
   if (page === 'exam-interface' && activeExam) {
-    const examQuestions = questions.filter((q) => q.examId === activeExam.id);
+    const examQuestions = questions
+      .filter(
+        (q) =>
+          q.examId === activeExam.id &&
+          (q.reviewStatus ?? 'Approved') === 'Approved'
+      )
+      .sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
     return (
       <>
         <ExamInterface
@@ -295,6 +871,28 @@ export default function App() {
       ? PAGE_META[page]
       : { title: 'Examination', breadcrumb: 'Student Portal' };
 
+  const completedExamIds = new Set(results.map((r) => r.examId));
+  const availableCount = exams.filter(
+    (e) => e.status === 'Active' && !completedExamIds.has(e.id)
+  ).length;
+  const upcomingCount = exams.filter((e) => e.status === 'Scheduled').length;
+  const openTicketsCount = tickets.filter((t) => t.status === 'Open').length;
+
+  const studentNavBadges: Partial<Record<StudentPage, number>> = {
+    'available-exams': availableCount,
+    'upcoming-exams': upcomingCount,
+  };
+
+  const adminNavBadges: Partial<Record<AdminPage, number>> = {
+    students: students.length,
+    exams: exams.length,
+    questions: questions.length,
+    syllabus: syllabi.length,
+    topics: topics.length,
+    'admin-results': results.length,
+    'admin-support': openTicketsCount,
+  };
+
   return (
     <>
       <AppShell
@@ -302,32 +900,56 @@ export default function App() {
         activePage={page}
         pageTitle={meta.title}
         breadcrumb={meta.breadcrumb}
+        notifications={notifications}
+        onMarkNotificationRead={handleMarkNotificationRead}
+        onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
         onNavigate={handleNavigate}
         onLogout={handleLogout}
+        navBadges={
+          session.role === 'student' ? studentNavBadges : adminNavBadges
+        }
       >
-        {page === 'admin-dashboard' && (
-          <AdminDashboard
-            students={students}
-            exams={exams}
-            questions={questions}
-            activities={activities}
+        {/* 404 / Access Denied Screen */}
+        {page === 'not-found' && (
+          <NotFoundPage
+            role={session.role}
+            attemptedPage={attemptedPage}
             onNavigate={handleNavigate}
           />
         )}
 
-        {page === 'students' && (
+        {/* ==================== ADMIN ROUTES ==================== */}
+        {session.role === 'admin' && page === 'admin-dashboard' && (
+          <AdminDashboard
+            students={students}
+            exams={exams}
+            questions={questions}
+            results={results}
+            activities={activities}
+            onNavigate={handleNavigate}
+            onQuickAction={handleAdminQuickAction}
+            onManageQuestions={handleManageQuestionsForExam}
+          />
+        )}
+
+        {session.role === 'admin' && page === 'students' && (
           <StudentManagement
             students={students}
+            autoOpenCreate={quickCreateTarget === 'student'}
+            onAutoOpenHandled={() => setQuickCreateTarget(null)}
             onAddStudent={handleAddStudent}
             onUpdateStudent={handleUpdateStudent}
             onDeleteStudent={handleDeleteStudent}
           />
         )}
 
-        {page === 'exams' && (
+        {session.role === 'admin' && page === 'exams' && (
           <ExamManagement
             exams={exams}
             questions={questions}
+            autoOpenCreate={quickCreateTarget === 'exam'}
+            onAutoOpenHandled={() => setQuickCreateTarget(null)}
+            onOpenCreateExam={() => setPage('create-exam')}
             onAddExam={handleAddExam}
             onUpdateExam={handleUpdateExam}
             onDeleteExam={handleDeleteExam}
@@ -335,32 +957,196 @@ export default function App() {
           />
         )}
 
-        {page === 'questions' && (
+        {session.role === 'admin' && page === 'create-exam' && (
+          <CreateExamPage
+            onCancel={() => setPage('exams')}
+            onContinueToQuestions={handleCreateExamAndContinue}
+          />
+        )}
+
+        {session.role === 'admin' &&
+          page === 'exam-questions' &&
+          (() => {
+            const studioExam =
+              exams.find((e) => e.id === activeStudioExamId) ?? exams[0];
+            if (!studioExam) {
+              return (
+                <ExamManagement
+                  exams={exams}
+                  questions={questions}
+                  onOpenCreateExam={() => setPage('create-exam')}
+                  onAddExam={handleAddExam}
+                  onUpdateExam={handleUpdateExam}
+                  onDeleteExam={handleDeleteExam}
+                  onManageQuestions={handleManageQuestionsForExam}
+                />
+              );
+            }
+            return (
+              <ExamQuestionStudio
+                exam={studioExam}
+                exams={exams}
+                questions={questions}
+                syllabi={syllabi}
+                topics={topics}
+                onBack={() => setPage('exams')}
+                onUpdateExam={handleUpdateExam}
+                onAddQuestion={handleAddQuestion}
+                onAddManyQuestions={handleAddManyQuestions}
+                onUpdateQuestion={handleUpdateQuestion}
+                onDeleteQuestion={handleDeleteQuestion}
+                onReorderExamQuestions={handleReorderExamQuestions}
+                onApproveAllDrafts={handleApproveAllDrafts}
+                onNotify={(msg, tone = 'success') => showToast(msg, tone)}
+              />
+            );
+          })()}
+
+        {session.role === 'admin' && page === 'questions' && (
           <QuestionManagement
-            key={questionExamFilter}
+            key={`${questionExamFilter}-${questionTopicFilter}`}
             exams={exams}
             questions={questions}
             results={results}
+            topics={topics}
             selectedExamId={questionExamFilter}
+            initialTopicFilter={questionTopicFilter}
+            autoOpenCreate={quickCreateTarget === 'question'}
+            onAutoOpenHandled={() => setQuickCreateTarget(null)}
             onAddQuestion={handleAddQuestion}
             onUpdateQuestion={handleUpdateQuestion}
             onDeleteQuestion={handleDeleteQuestion}
           />
         )}
 
-        {page === 'student-dashboard' && (
-          <StudentDashboard
-            session={session}
-            exams={exams}
-            questions={questions}
-            results={results}
-            onStartExam={handleStartExam}
-            onViewResult={handleViewResult}
-            onNavigate={handleNavigate}
+        {session.role === 'admin' && page === 'syllabus' && (
+          <SyllabusManagement
+            syllabi={syllabi}
+            topics={topics}
+            onAddSyllabus={handleAddSyllabus}
+            onUpdateSyllabus={handleUpdateSyllabus}
+            onDeleteSyllabus={handleDeleteSyllabus}
+            onOpenTopicsForSyllabus={(sylId) => {
+              setTopicsSyllabusFilter(sylId);
+              setPage('topics');
+            }}
           />
         )}
 
-        {page === 'results' && (
+        {session.role === 'admin' && page === 'topics' && (
+          <TopicsManagement
+            key={topicsSyllabusFilter}
+            syllabi={syllabi}
+            topics={topics}
+            questions={questions}
+            initialSyllabusFilter={topicsSyllabusFilter}
+            onAddTopic={handleAddTopic}
+            onUpdateTopic={handleUpdateTopic}
+            onDeleteTopic={handleDeleteTopic}
+            onViewQuestionsForTopic={(topicTitle) => {
+              setQuestionExamFilter('All');
+              setQuestionTopicFilter(topicTitle);
+              setPage('questions');
+            }}
+          />
+        )}
+
+        {session.role === 'admin' &&
+          page === 'admin-results' &&
+          (adminResultDetailId ? (
+            <ResultsPage
+              results={results}
+              selectedResultId={adminResultDetailId}
+              onSelectResult={setAdminResultDetailId}
+              isAdmin
+              onUpdateResult={handleUpdateResult}
+              onNavigate={(target) => {
+                if (
+                  target === 'student-dashboard' ||
+                  target === 'exam-history' ||
+                  target === 'admin-results'
+                ) {
+                  setAdminResultDetailId(null);
+                } else {
+                  handleNavigate(target);
+                }
+              }}
+              onPdfDownloaded={(code) =>
+                showToast(`Downloaded PDF report for ${code}.`)
+              }
+            />
+          ) : (
+            <AdminResultsPage
+              results={results}
+              onViewResult={(id) => setAdminResultDetailId(id)}
+              onExported={(count) =>
+                showToast(`Exported ${count} result(s) to CSV.`)
+              }
+            />
+          ))}
+
+        {session.role === 'admin' && page === 'admin-support' && (
+          <HelpSupportPage
+            session={session}
+            tickets={tickets}
+            onCreateTicket={handleCreateTicket}
+            onUpdateTicket={handleUpdateTicket}
+            onDeleteTicket={handleDeleteTicket}
+          />
+        )}
+
+        {session.role === 'admin' && page === 'admin-settings' && (
+          <AdminSettingsPage
+            preferences={preferences}
+            onSavePreferences={handleSavePreferences}
+            onResetDemoData={handleResetDemoData}
+          />
+        )}
+
+        {session.role === 'admin' && page === 'admin-profile' && (
+          <ProfilePage session={session} onSaveProfile={handleSaveProfile} />
+        )}
+
+        {/* ==================== STUDENT ROUTES ==================== */}
+        {session.role === 'student' && page === 'performance-analytics' && (
+          <PerformanceAnalyticsPage
+            session={session}
+            results={results}
+            onViewResult={handleViewResult}
+          />
+        )}
+
+        {session.role === 'student' &&
+          (page === 'student-dashboard' ||
+            page === 'available-exams' ||
+            page === 'completed-exams' ||
+            page === 'upcoming-exams') && (
+            <StudentDashboard
+              session={session}
+              exams={exams}
+              questions={questions}
+              results={results}
+              reminders={reminders}
+              notifications={notifications}
+              onMarkNotificationRead={handleMarkNotificationRead}
+              section={
+                page === 'available-exams'
+                  ? 'available'
+                  : page === 'completed-exams'
+                  ? 'completed'
+                  : page === 'upcoming-exams'
+                  ? 'upcoming'
+                  : 'overview'
+              }
+              onStartExam={handleStartExam}
+              onViewResult={handleViewResult}
+              onNavigate={handleNavigate}
+              onToggleReminder={handleToggleReminder}
+              onCancelReminder={handleCancelReminder}
+            />
+          )}
+
+        {session.role === 'student' && page === 'results' && (
           <ResultsPage
             results={results}
             selectedResultId={selectedResultId}
@@ -376,8 +1162,45 @@ export default function App() {
           />
         )}
 
-        {page === 'exam-history' && (
+        {session.role === 'student' && page === 'exam-history' && (
           <ExamHistory results={results} onViewResult={handleViewResult} />
+        )}
+
+        {session.role === 'student' && page === 'student-syllabus' && (
+          <StudentSyllabusPage
+            session={session}
+            syllabi={syllabi}
+            topics={topics}
+            onOpenTopics={(sylId) => {
+              setTopicsSyllabusFilter(sylId);
+              setPage('student-topics');
+            }}
+          />
+        )}
+
+        {session.role === 'student' && page === 'student-topics' && (
+          <StudentTopicsPage
+            key={topicsSyllabusFilter}
+            session={session}
+            syllabi={syllabi}
+            topics={topics}
+            results={results}
+            initialSyllabusFilter={topicsSyllabusFilter}
+          />
+        )}
+
+        {session.role === 'student' && page === 'student-support' && (
+          <HelpSupportPage
+            session={session}
+            tickets={tickets}
+            onCreateTicket={handleCreateTicket}
+            onUpdateTicket={handleUpdateTicket}
+            onDeleteTicket={handleDeleteTicket}
+          />
+        )}
+
+        {session.role === 'student' && page === 'student-profile' && (
+          <ProfilePage session={session} onSaveProfile={handleSaveProfile} />
         )}
       </AppShell>
 

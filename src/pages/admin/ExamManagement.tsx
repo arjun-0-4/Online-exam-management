@@ -1,10 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Calendar,
   Clock,
+  Eye,
   HelpCircle,
   Pencil,
   Plus,
+  Rocket,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -18,6 +20,9 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 interface ExamManagementProps {
   exams: ExamRecord[];
   questions: QuestionRecord[];
+  autoOpenCreate?: boolean;
+  onAutoOpenHandled?: () => void;
+  onOpenCreateExam?: () => void;
   onAddExam: (exam: ExamRecord) => void;
   onUpdateExam: (exam: ExamRecord) => void;
   onDeleteExam: (id: string) => void;
@@ -49,6 +54,9 @@ const EMPTY_EXAM: Omit<ExamRecord, 'id'> = {
 export function ExamManagement({
   exams,
   questions,
+  autoOpenCreate = false,
+  onAutoOpenHandled,
+  onOpenCreateExam,
   onAddExam,
   onUpdateExam,
   onDeleteExam,
@@ -56,16 +64,26 @@ export function ExamManagement({
 }: ExamManagementProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | ExamStatus>('All');
+  const [sortBy, setSortBy] = useState<'date' | 'title' | 'marks' | 'duration'>('date');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ExamRecord | null>(null);
+  const [previewExam, setPreviewExam] = useState<ExamRecord | null>(null);
+  const [publishTarget, setPublishTarget] = useState<ExamRecord | null>(null);
   const [form, setForm] = useState(EMPTY_EXAM);
   const [formError, setFormError] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<ExamRecord | null>(null);
 
+  const STATUS_LABEL: Record<ExamStatus, string> = {
+    Draft: 'Draft',
+    Scheduled: 'Published',
+    Active: 'Ongoing',
+    Completed: 'Completed',
+  };
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return exams.filter((exam) => {
+    const list = exams.filter((exam) => {
       const matchesStatus =
         statusFilter === 'All' || exam.status === statusFilter;
       const matchesSearch =
@@ -75,9 +93,17 @@ export function ExamManagement({
         exam.code.toLowerCase().includes(q);
       return matchesStatus && matchesSearch;
     });
-  }, [exams, search, statusFilter]);
+    if (sortBy === 'title') return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    if (sortBy === 'marks') return [...list].sort((a, b) => b.totalMarks - a.totalMarks);
+    if (sortBy === 'duration') return [...list].sort((a, b) => b.durationMinutes - a.durationMinutes);
+    return [...list].sort((a, b) => b.scheduledDate.localeCompare(a.scheduledDate));
+  }, [exams, search, statusFilter, sortBy]);
 
   const openCreate = () => {
+    if (onOpenCreateExam) {
+      onOpenCreateExam();
+      return;
+    }
     setEditing(null);
     setForm({
       ...EMPTY_EXAM,
@@ -86,6 +112,13 @@ export function ExamManagement({
     setFormError('');
     setModalOpen(true);
   };
+
+  useEffect(() => {
+    if (!autoOpenCreate) return;
+    openCreate();
+    onAutoOpenHandled?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpenCreate]);
 
   const openEdit = (exam: ExamRecord) => {
     setEditing(exam);
@@ -141,15 +174,31 @@ export function ExamManagement({
       {/* Filter & Actions Bar */}
       <div className="bg-white rounded-xl border border-[#E2E8F2] p-4 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search exam title, code, or subject..."
-              className="w-full pl-9 pr-3 py-2 text-sm bg-[#F8FAFD] border border-[#E2E8F2] rounded-lg focus:outline-none focus:bg-white focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
-            />
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search exam title, code, or subject..."
+                className="w-full pl-9 pr-3 py-2 text-sm bg-[#F8FAFD] border border-[#E2E8F2] rounded-lg focus:outline-none focus:bg-white focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20"
+              />
+            </div>
+
+            <select
+              value={sortBy}
+              onChange={(e) =>
+                setSortBy(e.target.value as 'date' | 'title' | 'marks' | 'duration')
+              }
+              aria-label="Sort examinations"
+              className="px-3 py-2 text-sm bg-[#F8FAFD] border border-[#E2E8F2] rounded-lg text-slate-700 focus:outline-none focus:border-[#2563EB]"
+            >
+              <option value="date">Sort: Date</option>
+              <option value="title">Sort: Title</option>
+              <option value="marks">Sort: Marks</option>
+              <option value="duration">Sort: Duration</option>
+            </select>
           </div>
           <button
             type="button"
@@ -179,7 +228,7 @@ export function ExamManagement({
                     : 'bg-[#F1F5FA] text-slate-600 hover:bg-[#E2E8F2] hover:text-[#0B1F3A]'
                 }`}
               >
-                {tab}{' '}
+                {tab === 'All' ? 'All' : STATUS_LABEL[tab]}{' '}
                 <span className={active ? 'text-sky-200' : 'text-slate-400'}>
                   ({count})
                 </span>
@@ -218,7 +267,10 @@ export function ExamManagement({
                         {exam.title}
                       </h3>
                     </div>
-                    <StatusBadge status={exam.status} />
+                    <StatusBadge
+                      status={exam.status}
+                      label={STATUS_LABEL[exam.status]}
+                    />
                   </div>
 
                   {exam.description ? (
@@ -256,7 +308,25 @@ export function ExamManagement({
                     <span>Manage Questions</span>
                   </button>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewExam(exam)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-[#F8FAFD] hover:bg-[#E8F1FC] hover:text-[#1D4ED8] rounded-md transition-colors cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Preview</span>
+                    </button>
+                    {exam.status === 'Draft' ? (
+                      <button
+                        type="button"
+                        onClick={() => setPublishTarget(exam)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-md transition-colors cursor-pointer"
+                      >
+                        <Rocket className="w-3.5 h-3.5" />
+                        <span>Publish</span>
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => openEdit(exam)}
@@ -503,6 +573,103 @@ export function ExamManagement({
           </div>
         </form>
       </Modal>
+
+      <Modal
+        open={Boolean(previewExam)}
+        onClose={() => setPreviewExam(null)}
+        title={previewExam ? `Preview — ${previewExam.title}` : ''}
+        description={
+          previewExam
+            ? `${previewExam.code} · ${previewExam.subject} · ${previewExam.durationMinutes} mins · ${previewExam.totalMarks} marks`
+            : undefined
+        }
+        size="lg"
+      >
+        {previewExam ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <StatusBadge
+                status={previewExam.status}
+                label={STATUS_LABEL[previewExam.status]}
+              />
+              <span className="tabular-nums">
+                Scheduled: {previewExam.scheduledDate} ·{' '}
+                {previewExam.scheduledTime}
+              </span>
+            </div>
+            {previewExam.instructions ? (
+              <div className="bg-[#F8FAFD] border border-[#E2E8F2] rounded-lg p-3.5 text-xs text-slate-600">
+                <strong className="text-[#0B1F3A]">Instructions:</strong>{' '}
+                {previewExam.instructions}
+              </div>
+            ) : null}
+            <div className="divide-y divide-[#EEF2F7] border border-[#E2E8F2] rounded-xl overflow-hidden">
+              {questions.filter((q) => q.examId === previewExam.id).length ===
+              0 ? (
+                <p className="p-6 text-center text-sm text-slate-500">
+                  No questions attached to this examination yet. Open Question
+                  Studio to add or generate questions.
+                </p>
+              ) : (
+                questions
+                  .filter((q) => q.examId === previewExam.id)
+                  .map((q, idx) => (
+                    <div key={q.id} className="p-4 space-y-1.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="text-sm font-medium text-[#0B1F3A]">
+                          Q{idx + 1}. {q.text}
+                        </p>
+                        <span className="text-xs font-mono font-semibold text-[#1D4ED8] whitespace-nowrap">
+                          {q.marks}m
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        {q.type ?? 'MCQ'} · {q.topic} · {q.difficulty} ·{' '}
+                        {q.reviewStatus ?? 'Approved'}
+                      </p>
+                    </div>
+                  ))
+              )}
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const id = previewExam.id;
+                  setPreviewExam(null);
+                  onManageQuestions(id);
+                }}
+                className="px-4 py-2 text-xs font-semibold text-[#1D4ED8] bg-[#E8F1FC] hover:bg-[#D4E6FA] rounded-lg cursor-pointer"
+              >
+                Open Question Studio
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewExam(null)}
+                className="px-4 py-2 text-xs font-semibold text-white bg-[#0B1F3A] rounded-lg cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(publishTarget)}
+        onClose={() => setPublishTarget(null)}
+        onConfirm={() => {
+          if (publishTarget) {
+            onUpdateExam({ ...publishTarget, status: 'Active' });
+            setPublishTarget(null);
+          }
+        }}
+        title="Publish examination?"
+        message={`Publishing "${publishTarget?.title ?? ''}" makes it live for students with ${
+          publishTarget ? getQuestionCount(publishTarget.id) : 0
+        } question(s).`}
+        confirmLabel="Publish Now"
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

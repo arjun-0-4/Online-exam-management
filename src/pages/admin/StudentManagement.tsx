@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { StudentRecord } from '../../types/exam';
 import { DEPARTMENTS } from '../../data/mockData';
@@ -9,6 +9,8 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 
 interface StudentManagementProps {
   students: StudentRecord[];
+  autoOpenCreate?: boolean;
+  onAutoOpenHandled?: () => void;
   onAddStudent: (student: StudentRecord) => void;
   onUpdateStudent: (student: StudentRecord) => void;
   onDeleteStudent: (id: string) => void;
@@ -26,12 +28,16 @@ const EMPTY_FORM: Omit<StudentRecord, 'examsTaken' | 'avgScore'> = {
 
 export function StudentManagement({
   students,
+  autoOpenCreate = false,
+  onAutoOpenHandled,
   onAddStudent,
   onUpdateStudent,
   onDeleteStudent,
 }: StudentManagementProps) {
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState<'All' | 'Active' | 'Inactive'>('All');
+  const [sortBy, setSortBy] = useState<'name' | 'id' | 'score-desc' | 'score-asc'>('name');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<StudentRecord | null>(null);
@@ -41,17 +47,22 @@ export function StudentManagement({
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return students.filter((s) => {
+    const list = students.filter((s) => {
       const matchesDept = deptFilter === 'All' || s.department === deptFilter;
+      const matchesStatus = statusFilter === 'All' || s.status === statusFilter;
       const matchesQuery =
         !q ||
         s.id.toLowerCase().includes(q) ||
         s.name.toLowerCase().includes(q) ||
         s.email.toLowerCase().includes(q) ||
         s.department.toLowerCase().includes(q);
-      return matchesDept && matchesQuery;
+      return matchesDept && matchesStatus && matchesQuery;
     });
-  }, [students, search, deptFilter]);
+    if (sortBy === 'id') return [...list].sort((a, b) => a.id.localeCompare(b.id));
+    if (sortBy === 'score-desc') return [...list].sort((a, b) => b.avgScore - a.avgScore);
+    if (sortBy === 'score-asc') return [...list].sort((a, b) => a.avgScore - b.avgScore);
+    return [...list].sort((a, b) => a.name.localeCompare(b.name));
+  }, [students, search, deptFilter, statusFilter, sortBy]);
 
   const openAdd = () => {
     setEditing(null);
@@ -62,6 +73,13 @@ export function StudentManagement({
     setFormError('');
     setModalOpen(true);
   };
+
+  useEffect(() => {
+    if (!autoOpenCreate) return;
+    openAdd();
+    onAutoOpenHandled?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoOpenCreate]);
 
   const openEdit = (student: StudentRecord) => {
     setEditing(student);
@@ -133,6 +151,29 @@ export function StudentManagement({
                 {dept}
               </option>
             ))}
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'All' | 'Active' | 'Inactive')}
+            aria-label="Filter by status"
+            className="px-3 py-2 text-sm bg-[#F8FAFD] border border-[#E2E8F2] rounded-lg text-slate-700 focus:outline-none focus:border-[#2563EB]"
+          >
+            <option value="All">All Statuses</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'name' | 'id' | 'score-desc' | 'score-asc')}
+            aria-label="Sort students"
+            className="px-3 py-2 text-sm bg-[#F8FAFD] border border-[#E2E8F2] rounded-lg text-slate-700 focus:outline-none focus:border-[#2563EB]"
+          >
+            <option value="name">Sort: Name</option>
+            <option value="id">Sort: Student ID</option>
+            <option value="score-desc">Sort: Highest Score</option>
+            <option value="score-asc">Sort: Lowest Score</option>
           </select>
         </div>
 
