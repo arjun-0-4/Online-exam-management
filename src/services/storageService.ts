@@ -26,19 +26,19 @@ import {
  */
 
 export const STORAGE_KEYS = {
-  reminders: 'oes_exam_reminders_v1',
-  results: 'oes_exam_results_v1',
-  exams: 'oes_exams_v1',
-  questions: 'oes_questions_v1',
-  students: 'oes_students_v1',
-  activities: 'oes_activities_v1',
-  syllabi: 'oes_syllabi_v1',
-  topics: 'oes_topics_v1',
-  tickets: 'oes_support_tickets_v1',
-  preferences: 'oes_preferences_v1',
-  notifications: 'oes_notifications_v1',
-  studentProfile: 'oes_student_profile_v1',
-  adminProfile: 'oes_admin_profile_v1',
+  reminders: 'oes_exam_reminders_v2',
+  results: 'oes_exam_results_v2',
+  exams: 'oes_exams_v2',
+  questions: 'oes_questions_v2',
+  students: 'oes_students_v2',
+  activities: 'oes_activities_v2',
+  syllabi: 'oes_syllabi_v2',
+  topics: 'oes_topics_v2',
+  tickets: 'oes_support_tickets_v2',
+  preferences: 'oes_preferences_v2',
+  notifications: 'oes_notifications_v2',
+  studentProfile: 'oes_student_profile_v2',
+  adminProfile: 'oes_admin_profile_v2',
 } as const;
 
 function readJson<T>(key: string, fallback: T): T {

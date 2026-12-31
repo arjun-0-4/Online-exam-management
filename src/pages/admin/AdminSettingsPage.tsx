@@ -6,6 +6,7 @@ import {
   ShieldAlert,
   Sliders,
 } from 'lucide-react';
+import { isSupabaseConfigured } from '../../lib/supabase';
 import { PortalPreferences } from '../../types/exam';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 
@@ -151,15 +152,25 @@ export function AdminSettingsPage({
               Environment &amp; Integration Status
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Frontend-first build prepared for Python Flask + MySQL integration
+              Connected to Supabase Postgres with local browser cache fallback
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           {[
-            { label: 'Data Persistence', status: 'Browser localStorage (Demo)' },
-            { label: 'Backend API (Flask + MySQL)', status: 'Not Connected (Planned)' },
+            {
+              label: 'Data Persistence',
+              status: isSupabaseConfigured
+                ? 'Supabase Postgres + localStorage cache'
+                : 'Browser localStorage (Offline fallback)',
+            },
+            {
+              label: 'Supabase Project',
+              status: isSupabaseConfigured
+                ? "Connected (arjun-0-4's Project)"
+                : 'Not Configured',
+            },
             { label: 'AI Question Generator', status: 'Local Mock Draft Engine' },
             { label: 'Email / File Storage', status: 'Not Connected (Metadata Only)' },
           ].map((row) => (
