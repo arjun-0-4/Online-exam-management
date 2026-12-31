@@ -2,8 +2,14 @@ import {
   ActivityItem,
   ExamRecord,
   ExamResultRecord,
+  FaqItem,
+  NotificationItem,
+  PortalPreferences,
   QuestionRecord,
   StudentRecord,
+  SubjectSyllabusRecord,
+  SupportTicketRecord,
+  TopicRecord,
 } from '../types/exam';
 
 export const ASSETS = {
@@ -194,6 +200,51 @@ export const INITIAL_EXAMS: ExamRecord[] = [
     status: 'Draft',
     description:
       'Draft assessment covering star/snowflake schemas, OLAP operations, CAP theorem, and document stores.',
+  },
+  {
+    id: 'EX-AI-206',
+    title: 'Python for Data Science — Quick Check',
+    code: 'AD2405-Q1',
+    subject: 'Data Science',
+    department: 'Artificial Intelligence and Data Science',
+    durationMinutes: 10,
+    totalMarks: 10,
+    passMarks: 5,
+    scheduledDate: '2026-12-30',
+    scheduledTime: '03:30 PM',
+    status: 'Active',
+    description:
+      'Timed MCQ check covering NumPy array operations, Pandas DataFrames, missing value handling, and data visualization basics.',
+  },
+  {
+    id: 'EX-ML-207',
+    title: 'Machine Learning Foundations — Mid-Term',
+    code: 'AD2403-MT1',
+    subject: 'Machine Learning',
+    department: 'Artificial Intelligence and Data Science',
+    durationMinutes: 45,
+    totalMarks: 40,
+    passMarks: 20,
+    scheduledDate: '2027-01-09',
+    scheduledTime: '09:30 AM',
+    status: 'Scheduled',
+    description:
+      'Covers supervised vs unsupervised learning, linear & logistic regression, bias-variance tradeoff, and evaluation metrics.',
+  },
+  {
+    id: 'EX-ST-208',
+    title: 'Probability & Statistics Assessment',
+    code: 'AD2404-IA1',
+    subject: 'Probability & Statistics',
+    department: 'Artificial Intelligence and Data Science',
+    durationMinutes: 30,
+    totalMarks: 30,
+    passMarks: 15,
+    scheduledDate: '2027-01-12',
+    scheduledTime: '02:00 PM',
+    status: 'Scheduled',
+    description:
+      'Evaluates Bayes theorem, random variables, normal and binomial distributions, hypothesis testing, and p-values.',
   },
 ];
 
@@ -403,6 +454,63 @@ export const INITIAL_QUESTIONS: QuestionRecord[] = [
     topic: 'Indexing',
     difficulty: 'Easy',
   },
+
+  // Exam EX-AI-206 (5 questions, total 10 marks)
+  {
+    id: 'Q-401',
+    examId: 'EX-AI-206',
+    text: 'Which Pandas method is primarily used to detect missing (NaN) values in a DataFrame?',
+    options: ['df.fillna()', 'df.isna()', 'df.dropna()', 'df.replace()'],
+    correctIndex: 1,
+    marks: 2,
+    topic: 'Pandas',
+    difficulty: 'Easy',
+  },
+  {
+    id: 'Q-402',
+    examId: 'EX-AI-206',
+    text: 'In NumPy, what does the expression arr.shape return for a 2D array with 4 rows and 3 columns?',
+    options: ['12', '(3, 4)', '(4, 3)', '[4, 3, 1]'],
+    correctIndex: 2,
+    marks: 2,
+    topic: 'NumPy',
+    difficulty: 'Easy',
+  },
+  {
+    id: 'Q-403',
+    examId: 'EX-AI-206',
+    text: 'Which Pandas indexer selects rows and columns strictly by integer position rather than label?',
+    options: ['df.loc[]', 'df.iloc[]', 'df.ix[]', 'df.at[]'],
+    correctIndex: 1,
+    marks: 2,
+    topic: 'Pandas',
+    difficulty: 'Medium',
+  },
+  {
+    id: 'Q-404',
+    examId: 'EX-AI-206',
+    text: 'Which chart type is best suited for inspecting the distribution and skewness of a single continuous numerical variable?',
+    options: ['Pie chart', 'Histogram', 'Stacked bar chart', 'Radar chart'],
+    correctIndex: 1,
+    marks: 2,
+    topic: 'Visualization',
+    difficulty: 'Easy',
+  },
+  {
+    id: 'Q-405',
+    examId: 'EX-AI-206',
+    text: 'What is the main advantage of NumPy arrays over standard Python lists for numerical computing?',
+    options: [
+      'Dynamic mixed-type resizing',
+      'Contiguous memory and vectorized C-level operations',
+      'Automatic SQL database storage',
+      'Built-in HTML rendering',
+    ],
+    correctIndex: 1,
+    marks: 2,
+    topic: 'NumPy',
+    difficulty: 'Medium',
+  },
 ];
 
 export const INITIAL_RESULTS: ExamResultRecord[] = [
@@ -537,6 +645,70 @@ export const INITIAL_RESULTS: ExamResultRecord[] = [
       },
     ],
   },
+  {
+    id: 'RES-904',
+    examId: 'EX-PREV-DV',
+    examTitle: 'Data Visualization & EDA Quiz',
+    examCode: 'AD2405-DV1',
+    subject: 'Data Science',
+    studentId: 'AIDS-24-014',
+    studentName: 'Arjun E',
+    submittedAt: '2026-12-05 03:20 PM',
+    timeTakenMinutes: 16,
+    totalMarks: 20,
+    marksObtained: 19,
+    passMarks: 10,
+    correctCount: 9,
+    incorrectCount: 0,
+    unansweredCount: 1,
+    totalQuestions: 10,
+    percentage: 95,
+    status: 'Passed',
+    answers: [
+      {
+        questionId: 'HIST-7',
+        questionText: 'Which plot is most effective for inspecting the median, quartiles, and outliers of a continuous feature?',
+        options: ['Pie chart', 'Box plot', 'Line chart', 'Stacked bar'],
+        selectedIndex: 1,
+        correctIndex: 1,
+        marksAwarded: 2,
+        maxMarks: 2,
+        topic: 'EDA',
+      },
+    ],
+  },
+  {
+    id: 'RES-905',
+    examId: 'EX-PREV-MATH',
+    examTitle: 'Discrete Probability Checkpoint',
+    examCode: 'AD2404-CK1',
+    subject: 'Probability & Statistics',
+    studentId: 'AIDS-24-014',
+    studentName: 'Arjun E',
+    submittedAt: '2026-10-30 10:42 AM',
+    timeTakenMinutes: 19,
+    totalMarks: 20,
+    marksObtained: 14,
+    passMarks: 10,
+    correctCount: 7,
+    incorrectCount: 3,
+    unansweredCount: 0,
+    totalQuestions: 10,
+    percentage: 70,
+    status: 'Passed',
+    answers: [
+      {
+        questionId: 'HIST-8',
+        questionText: 'For two mutually exclusive events A and B, what is P(A ∩ B)?',
+        options: ['1', '0', 'P(A) × P(B)', 'P(A) + P(B)'],
+        selectedIndex: 1,
+        correctIndex: 1,
+        marksAwarded: 2,
+        maxMarks: 2,
+        topic: 'Probability',
+      },
+    ],
+  },
 ];
 
 export const PERFORMANCE_DATA = [
@@ -584,4 +756,493 @@ export const DEPARTMENTS = [
   'Computer Science and Engineering',
   'Information Technology',
   'Data Science & Analytics',
+];
+
+export const INITIAL_PREFERENCES: PortalPreferences = {
+  emailAlerts: true,
+  reminderAlerts: true,
+  defaultWarningLimit: 3,
+  autoSubmitOnViolationDefault: true,
+};
+
+export const INITIAL_SYLLABI: SubjectSyllabusRecord[] = [
+  {
+    id: 'SYL-DB-2402',
+    code: 'AD2402',
+    name: 'Database Systems',
+    course: 'B.Tech AI & DS',
+    department: 'Artificial Intelligence and Data Science',
+    year: 'II Year',
+    semester: 'Semester IV',
+    description:
+      'Foundations of relational databases, ER modeling, SQL querying, normalization, indexing, transaction management, and concurrency control.',
+    status: 'Published',
+    updatedAt: '2026-12-20',
+    syllabusFileName: 'AD2402_Database_Systems_Syllabus.pdf',
+    syllabusText:
+      'Unit I - Database Architecture & ER Modeling: Three-schema architecture, data independence, entities, weak entity sets, attributes, relationships, cardinality.\nUnit II - Relational Model & SQL: Relational algebra (Selection, Projection, Join), DDL/DML commands, TRUNCATE vs DELETE, primary/foreign key constraints, GROUP BY, HAVING, OUTER JOINs.\nUnit III - Normalization: Functional dependencies, 1NF, 2NF, 3NF, BCNF, decomposition, lossless join.\nUnit IV - Transactions & Concurrency: ACID properties, dirty read, lost update, Two-Phase Locking (2PL), isolation levels, Write-Ahead Logging (WAL).\nUnit V - Indexing & Query Optimization: B+ trees, hash indexing, execution plans, cost estimation.',
+    units: [],
+  },
+  {
+    id: 'SYL-DS-2405',
+    code: 'AD2405',
+    name: 'Data Science',
+    course: 'B.Tech AI & DS',
+    department: 'Artificial Intelligence and Data Science',
+    year: 'II Year',
+    semester: 'Semester IV',
+    description:
+      'Practical Python data analytics covering NumPy vectorized computing, Pandas DataFrames, missing value handling, exploratory data analysis, and statistical visualization.',
+    status: 'Published',
+    updatedAt: '2026-12-22',
+    syllabusFileName: 'AD2405_Data_Science_Syllabus.pdf',
+    syllabusText:
+      'Unit I - Python & NumPy Foundations: ndarray creation, shape and broadcasting, vectorized C-level operations, indexing and slicing.\nUnit II - Pandas Data Manipulation: Series and DataFrames, loc vs iloc indexers, missing value detection (isna/dropna/fillna), grouping and merging.\nUnit III - Exploratory Data Analysis & Visualization: Histograms, box plots, skewness, outlier inspection, correlation heatmaps.',
+    units: [],
+  },
+  {
+    id: 'SYL-ML-2403',
+    code: 'AD2403',
+    name: 'Machine Learning',
+    course: 'B.Tech AI & DS',
+    department: 'Artificial Intelligence and Data Science',
+    year: 'II Year',
+    semester: 'Semester IV',
+    description:
+      'Core supervised and unsupervised learning algorithms including regression, classification, bias-variance tradeoff, regularization, and evaluation metrics.',
+    status: 'Published',
+    updatedAt: '2026-12-18',
+    syllabusText:
+      'Unit I - Learning Paradigms: Supervised, unsupervised, reinforcement learning, train/validation/test split.\nUnit II - Regression & Classification: Linear regression, logistic regression, decision trees, k-NN, gradient descent.\nUnit III - Model Evaluation: Bias-variance tradeoff, confusion matrix, precision, recall, F1 score, ROC-AUC.',
+    units: [],
+  },
+  {
+    id: 'SYL-ST-2404',
+    code: 'AD2404',
+    name: 'Probability & Statistics',
+    course: 'B.Tech AI & DS',
+    department: 'Artificial Intelligence and Data Science',
+    year: 'II Year',
+    semester: 'Semester IV',
+    description:
+      'Mathematical foundations for AI & DS: probability axioms, Bayes theorem, random variables, standard distributions, and hypothesis testing.',
+    status: 'Published',
+    updatedAt: '2026-12-15',
+    syllabusText:
+      'Unit I - Probability Foundations: Mutually exclusive events, conditional probability, Bayes theorem.\nUnit II - Random Variables & Distributions: Binomial, Poisson, Normal distributions, expectation and variance.\nUnit III - Statistical Inference: Hypothesis testing, null vs alternate hypotheses, p-values, confidence intervals.',
+    units: [],
+  },
+  {
+    id: 'SYL-DL-3401',
+    code: 'AD3401',
+    name: 'Deep Learning (Preview)',
+    course: 'B.Tech AI & DS',
+    department: 'Artificial Intelligence and Data Science',
+    year: 'III Year',
+    semester: 'Semester VI',
+    description:
+      'Neural networks, backpropagation, CNNs, RNNs, and transformer architectures for senior-year cohorts.',
+    status: 'Draft',
+    updatedAt: '2026-12-26',
+    syllabusText:
+      'Unit I - Feedforward Networks: Perceptron, MLP, activation functions, backpropagation.\nUnit II - Convolutional Neural Networks: Convolutions, pooling, residual connections.\nUnit III - Sequence Models & Transformers: RNN, LSTM, self-attention mechanism.',
+    units: [],
+  },
+];
+
+export const INITIAL_TOPICS: TopicRecord[] = [
+  {
+    id: 'TOP-101',
+    syllabusId: 'SYL-DB-2402',
+    subject: 'Database Systems',
+    unit: 'Unit I',
+    title: 'Architecture',
+    description:
+      'Three-schema architecture, logical and physical data independence, and DBMS abstraction layers.',
+    subtopics: ['Internal Schema', 'Conceptual Schema', 'External View', 'Data Independence'],
+    updatedAt: '2026-12-20',
+  },
+  {
+    id: 'TOP-102',
+    syllabusId: 'SYL-DB-2402',
+    subject: 'Database Systems',
+    unit: 'Unit I',
+    title: 'ER Modeling',
+    description:
+      'Conceptual database modeling using entity sets, weak entities, derived attributes, and relationship cardinalities.',
+    subtopics: ['Weak Entities', 'Derived Attributes', 'Cardinality Ratios', 'ER to Relational Mapping'],
+    updatedAt: '2026-12-20',
+  },
+  {
+    id: 'TOP-103',
+    syllabusId: 'SYL-DB-2402',
+    subject: 'Database Systems',
+    unit: 'Unit II',
+    title: 'Relational Algebra',
+    description:
+      'Procedural query operations including selection, projection, Cartesian product, rename, and set operators.',
+    subtopics: ['Selection (σ)', 'Projection (π)', 'Cartesian Product', 'Rename (ρ)'],
+    updatedAt: '2026-12-20',
+  },
+  {
+    id: 'TOP-104',
+    syllabusId: 'SYL-DB-2402',
+    subject: 'Database Systems',
+    unit: 'Unit II',
+    title: 'Relational Constraints',
+    description:
+      'Integrity rules enforcing accurate and consistent relational data across primary and foreign keys.',
+    subtopics: ['Domain Integrity', 'Entity Integrity', 'Referential Integrity'],
+    updatedAt: '2026-12-20',
+  },
+  {
+    id: 'TOP-105',
+    syllabusId: 'SYL-DB-2402',
+    subject: 'Database Systems',
+    unit: 'Unit II',
+    title: 'SQL Commands',
+    description:
+      'Data Definition, Manipulation, and Control statements including DELETE, DROP, and TRUNCATE behavior.',
+    subtopics: ['DDL', 'DML', 'DCL', 'TRUNCATE vs DELETE'],
+    updatedAt: '2026-12-20',
+  },
+  {
+    id: 'TOP-106',
+    syllabusId: 'SYL-DB-2402',
+    subject: 'Database Systems',
+    unit: 'Unit II',
+    title: 'SQL Queries',
+    description:
+      'Filtering, sorting, aggregation, GROUP BY, and HAVING clauses in relational SQL queries.',
+    subtopics: ['WHERE vs HAVING', 'Aggregate Functions', 'Subqueries'],
+    updatedAt: '2026-12-20',
+  },
+  {
+    id: 'TOP-107',
+    syllabusId: 'SYL-DB-2402',
+    subject: 'Database Systems',
+    unit: 'Unit II',
+    title: 'SQL Joins',
+    description:
+      'Combining related rows across multiple tables using inner, left/right outer, natural, and cross joins.',
+    subtopics: ['INNER JOIN', 'LEFT OUTER JOIN', 'CROSS JOIN'],
+    updatedAt: '2026-12-20',
+  },
+  {
+    id: 'TOP-108',
+    syllabusId: 'SYL-DB-2402',
+    subject: 'Database Systems',
+    unit: 'Unit III',
+    title: 'Normalization',
+    description:
+      'Functional dependencies and progressive decomposition across 1NF, 2NF, 3NF, and Boyce-Codd Normal Form.',
+    subtopics: ['1NF & 2NF', 'Partial Dependency', '3NF & BCNF', 'Lossless Join'],
+    updatedAt: '2026-12-21',
+  },
+  {
+    id: 'TOP-109',
+    syllabusId: 'SYL-DB-2402',
+    subject: 'Database Systems',
+    unit: 'Unit IV',
+    title: 'Transactions',
+    description:
+      'Transaction lifecycle, ACID guarantees, commit/rollback semantics, and SQL isolation levels.',
+    subtopics: ['ACID Properties', 'Transaction States', 'Isolation Levels'],
+    updatedAt: '2026-12-21',
+  },
+  {
+    id: 'TOP-110',
+    syllabusId: 'SYL-DB-2402',
+    subject: 'Database Systems',
+    unit: 'Unit IV',
+    title: 'Concurrency Control',
+    description:
+      'Schedules, anomalies such as dirty reads, conflict serializability, and Two-Phase Locking (2PL).',
+    subtopics: ['Dirty Read', 'Two-Phase Locking (2PL)', 'Serializability'],
+    updatedAt: '2026-12-21',
+  },
+  {
+    id: 'TOP-111',
+    syllabusId: 'SYL-DB-2402',
+    subject: 'Database Systems',
+    unit: 'Unit IV',
+    title: 'Recovery',
+    description:
+      'Crash recovery mechanisms including Write-Ahead Logging (WAL), checkpoints, undo/redo logs.',
+    subtopics: ['Write-Ahead Logging', 'Checkpoints', 'Undo & Redo'],
+    updatedAt: '2026-12-21',
+  },
+  {
+    id: 'TOP-112',
+    syllabusId: 'SYL-DB-2402',
+    subject: 'Database Systems',
+    unit: 'Unit V',
+    title: 'Indexing',
+    description:
+      'Storage indexing structures including B+ trees, hash indexes, and range vs equality lookup trade-offs.',
+    subtopics: ['B+ Tree Index', 'Hash Index', 'Clustered vs Non-Clustered'],
+    updatedAt: '2026-12-21',
+  },
+  {
+    id: 'TOP-201',
+    syllabusId: 'SYL-DS-2405',
+    subject: 'Data Science',
+    unit: 'Unit I',
+    title: 'NumPy',
+    description:
+      'N-dimensional array creation, shapes, broadcasting, and vectorized C-level numeric computation.',
+    subtopics: ['ndarray Shape', 'Vectorization', 'Broadcasting'],
+    updatedAt: '2026-12-22',
+  },
+  {
+    id: 'TOP-202',
+    syllabusId: 'SYL-DS-2405',
+    subject: 'Data Science',
+    unit: 'Unit II',
+    title: 'Pandas',
+    description:
+      'Tabular data analysis with DataFrames, label vs positional indexing, and missing value detection.',
+    subtopics: ['loc vs iloc', 'isna() & fillna()', 'GroupBy Operations'],
+    updatedAt: '2026-12-22',
+  },
+  {
+    id: 'TOP-203',
+    syllabusId: 'SYL-DS-2405',
+    subject: 'Data Science',
+    unit: 'Unit III',
+    title: 'Visualization',
+    description:
+      'Distribution plots, histograms, box plots, and visual exploratory data analysis practices.',
+    subtopics: ['Histograms', 'Box Plots', 'Skewness & Outliers'],
+    updatedAt: '2026-12-22',
+  },
+  {
+    id: 'TOP-301',
+    syllabusId: 'SYL-ML-2403',
+    subject: 'Machine Learning',
+    unit: 'Unit I',
+    title: 'Learning Paradigms',
+    description:
+      'Overview of supervised, unsupervised, and reinforcement learning workflows and dataset splits.',
+    subtopics: ['Supervised Learning', 'Unsupervised Learning', 'Validation Split'],
+    updatedAt: '2026-12-18',
+  },
+  {
+    id: 'TOP-401',
+    syllabusId: 'SYL-ST-2404',
+    subject: 'Probability & Statistics',
+    unit: 'Unit I',
+    title: 'Probability',
+    description:
+      'Axioms of probability, mutually exclusive events, conditional probability, and Bayes theorem.',
+    subtopics: ['Conditional Probability', 'Bayes Theorem', 'Independent Events'],
+    updatedAt: '2026-12-15',
+  },
+];
+
+export const INITIAL_SUPPORT_TICKETS: SupportTicketRecord[] = [
+  {
+    id: 'TKT-1042',
+    requesterId: 'AIDS-24-014',
+    requesterName: 'Arjun E',
+    requesterEmail: 'arjun.e@college.edu',
+    requesterRole: 'student',
+    category: 'Results & Marks',
+    subject: 'PDF result report shows question count mismatch',
+    description:
+      'On the Relational Model Foundations quiz, the summary displays 10 total questions while the detailed review shows 3 sample questions. Could faculty confirm if the remaining answers are hidden in demo mode?',
+    status: 'Resolved',
+    createdAt: '2026-12-22 11:15 AM',
+    updatedAt: '2026-12-22 03:40 PM',
+    adminNote:
+      'Confirmed — the historical sample record only includes 3 illustrative answer items. Newly completed live exams display every question in the PDF report.',
+    isSample: true,
+  },
+  {
+    id: 'TKT-1045',
+    requesterId: 'AIDS-24-008',
+    requesterName: 'Ananya Nair',
+    requesterEmail: 'ananya.nair@college.edu',
+    requesterRole: 'student',
+    category: 'Timer & Monitoring',
+    subject: 'Accidental browser notification triggered focus warning',
+    description:
+      'During the SQL practice attempt, a desktop notification briefly shifted window focus and logged 1 tab-switch warning. Requesting clarification on how warnings are reviewed.',
+    status: 'In Progress',
+    createdAt: '2026-12-27 02:10 PM',
+    updatedAt: '2026-12-28 09:30 AM',
+    adminNote:
+      'Faculty noted this sample incident. Warning limit is set to 3 per exam and single focus dips are reviewed before finalizing any flag.',
+    isSample: true,
+  },
+  {
+    id: 'TKT-1049',
+    requesterId: 'AIDS-24-023',
+    requesterName: 'Pranav Sundar',
+    requesterEmail: 'pranav.s@college.edu',
+    requesterRole: 'student',
+    category: 'Exam Instructions',
+    subject: 'Clarification on syllabus coverage for AD2402-IA2',
+    description:
+      'Will the SQL Indexing & Query Optimization test include both B+ tree range queries and hash indexing comparisons from Unit V?',
+    status: 'Open',
+    createdAt: '2026-12-30 10:05 AM',
+    updatedAt: '2026-12-30 10:05 AM',
+    isSample: true,
+  },
+];
+
+export const FAQ_ITEMS: FaqItem[] = [
+  {
+    id: 'FAQ-1',
+    category: 'Login & Account',
+    question: 'Which email and password should I use to sign in?',
+    answer:
+      'In this frontend demo portal, credentials are pre-filled when you toggle between the Student and Admin tabs on the Sign In screen. Once the Python Flask + MySQL backend is connected, institutional accounts will be verified against the university database.',
+    roles: ['student', 'admin'],
+  },
+  {
+    id: 'FAQ-2',
+    category: 'Login & Account',
+    question: 'Why can students not open Admin pages like Question Bank or Syllabus Edit?',
+    answer:
+      'Role-based access control restricts administrative modules (Students, Exams CRUD, Question Bank, Syllabus/Topics editing, Support Management, and Settings) exclusively to Admin sessions. Students have read-only access to assigned syllabus and topics.',
+    roles: ['student', 'admin'],
+  },
+  {
+    id: 'FAQ-3',
+    category: 'Login & Account',
+    question: 'How do I update my name, department, or semester details?',
+    answer:
+      'Open Profile from the sidebar (or top-right profile menu), edit your basic information, and click Save Changes. Updates persist in browser localStorage and immediately reflect in the sidebar, navbar, and future exam reports.',
+    roles: ['student', 'admin'],
+  },
+  {
+    id: 'FAQ-4',
+    category: 'Exam Instructions',
+    question: 'What happens before an examination starts?',
+    answer:
+      'Clicking Start Exam displays a pre-exam instructions modal summarizing duration, total marks, pass mark, question count, and tab-switch monitoring policy. The countdown timer only starts once you confirm and begin the attempt.',
+    roles: ['student', 'admin'],
+  },
+  {
+    id: 'FAQ-5',
+    category: 'Exam Instructions',
+    question: 'What does "Mark for Review" do during an exam?',
+    answer:
+      'Mark for Review flags a question in amber inside the Question Palette so you can quickly jump back before submitting. Marked answers that have a selection selected are still graded when you submit.',
+    roles: ['student'],
+  },
+  {
+    id: 'FAQ-6',
+    category: 'Exam Instructions',
+    question: 'Can exams include non-MCQ questions like Short or Long Answer?',
+    answer:
+      'Yes. Faculty can add MCQ, True/False, Fill in the Blanks, Short Answer, Descriptive, and Long Answer questions inside the Question Studio and Question Bank. Objective types are scored automatically, while descriptive responses are flagged for manual faculty review.',
+    roles: ['student', 'admin'],
+  },
+  {
+    id: 'FAQ-7',
+    category: 'Timer & Monitoring',
+    question: 'How does the exam countdown timer work?',
+    answer:
+      'Each exam uses its configured duration (in minutes). The timer turns amber under 5 minutes and red under 1 minute. When it reaches 00:00, your responses are automatically submitted and scored immediately.',
+    roles: ['student', 'admin'],
+  },
+  {
+    id: 'FAQ-8',
+    category: 'Timer & Monitoring',
+    question: 'What triggers a tab-switch warning during an exam?',
+    answer:
+      'Switching browser tabs, minimizing the browser, or moving window focus outside the examination window logs a focus alert. A brief cooldown prevents duplicate counts from a single switch. This portal does NOT access your camera, microphone, screenshots, or browsing history.',
+    roles: ['student', 'admin'],
+  },
+  {
+    id: 'FAQ-9',
+    category: 'Timer & Monitoring',
+    question: 'What happens if I hit the tab-switch warning limit?',
+    answer:
+      'If auto-submit on violation is enabled for the exam (default limit: 3 warnings), the attempt is submitted automatically and the violation log is attached to the result report for faculty review.',
+    roles: ['student', 'admin'],
+  },
+  {
+    id: 'FAQ-10',
+    category: 'Results & Marks',
+    question: 'How are marks and pass/fail status calculated?',
+    answer:
+      'MCQs, True/False, and exact-match Fill in the Blanks are evaluated automatically with no negative marking. Total marks equal the sum of question marks, and passing requires meeting or exceeding the exam pass mark (typically 50%).',
+    roles: ['student', 'admin'],
+  },
+  {
+    id: 'FAQ-11',
+    category: 'Results & Marks',
+    question: 'Can I download or export my examination results?',
+    answer:
+      'Students and Admins can download a formatted PDF report for any result on the Results page. Admins can also export the full results table as a CSV spreadsheet from Results & Reports.',
+    roles: ['student', 'admin'],
+  },
+  {
+    id: 'FAQ-12',
+    category: 'Technical',
+    question: 'Where is my data stored right now?',
+    answer:
+      'This project is in the frontend-first phase. All edits, syllabus updates, topics, reminders, support tickets, and exam submissions are saved in browser localStorage. No external email server, cloud file storage, or live AI API is connected yet.',
+    roles: ['student', 'admin'],
+  },
+  {
+    id: 'FAQ-13',
+    category: 'Technical',
+    question: 'How do Admins manage uploaded syllabus files and AI draft questions?',
+    answer:
+      'Plain-text files (.txt, .md, .csv, .json) are read directly in the browser into the syllabus editor; binary files (.pdf, .docx) are saved as filename metadata only until backend storage is added. The AI Question Generator runs locally as a mock draft generator and keeps generated questions as Drafts until approved by staff.',
+    roles: ['admin'],
+  },
+];
+
+export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
+  {
+    id: 'NOTIF-1',
+    title: 'Active Exam Available',
+    message: 'AD2402-IA1 (Database Systems — Unit I & II) is currently open for attempts.',
+    timestamp: '20 min ago',
+    role: 'student',
+    read: false,
+    targetPage: 'available-exams',
+  },
+  {
+    id: 'NOTIF-2',
+    title: 'Syllabus Updated',
+    message: 'Database Systems and Data Science syllabus entries are published for Semester IV.',
+    timestamp: '2 hrs ago',
+    role: 'student',
+    read: false,
+    targetPage: 'student-syllabus',
+  },
+  {
+    id: 'NOTIF-3',
+    title: 'Result Published',
+    message: 'Your Data Visualization & EDA Quiz score (19/20, 95%) is ready for review.',
+    timestamp: 'Yesterday',
+    role: 'student',
+    read: true,
+    targetPage: 'results',
+  },
+  {
+    id: 'NOTIF-4',
+    title: 'New Support Ticket',
+    message: 'Pranav Sundar submitted a sample query regarding AD2402-IA2 syllabus coverage.',
+    timestamp: '35 min ago',
+    role: 'admin',
+    read: false,
+    targetPage: 'admin-support',
+  },
+  {
+    id: 'NOTIF-5',
+    title: 'Upcoming Examination',
+    message: 'SQL Indexing & Query Optimization Test (AD2402-IA2) is scheduled for 2027-01-05.',
+    timestamp: '3 hrs ago',
+    role: 'admin',
+    read: false,
+    targetPage: 'exams',
+  },
 ];
