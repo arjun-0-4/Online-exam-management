@@ -63,6 +63,8 @@ import {
 import { AppShell } from './components/layout/AppShell';
 import { Toast, ToastMessage } from './components/common/Toast';
 import { LoginPage } from './pages/LoginPage';
+import { isSupabaseConfigured } from './lib/supabase';
+import { dbSync, loadAllPortalData } from './services/supabaseService';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { HelpSupportPage } from './pages/HelpSupportPage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -289,6 +291,32 @@ export default function App() {
   useEffect(() => saveStoredPreferences(preferences), [preferences]);
   useEffect(() => saveStoredNotifications(notifications), [notifications]);
 
+  // Hydrate live data from Supabase Postgres (falls back gracefully to localStorage cache)
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let active = true;
+    loadAllPortalData().then((data) => {
+      if (!active || !data) return;
+      if (data.students) setStudents(data.students);
+      if (data.exams) setExams(data.exams);
+      if (data.questions) setQuestions(data.questions);
+      if (data.results) {
+        setResults(data.results);
+        setSelectedResultId((prev) => prev ?? data.results![0]?.id ?? null);
+      }
+      if (data.syllabi) setSyllabi(data.syllabi);
+      if (data.topics) setTopics(data.topics);
+      if (data.tickets) setTickets(data.tickets);
+      if (data.reminders) setReminders(data.reminders);
+      if (data.activities) setActivities(data.activities);
+      if (data.notifications) setNotifications(data.notifications);
+      if (data.preferences) setPreferences(data.preferences);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const showToast = useCallback(
     (text: string, tone: ToastMessage['tone'] = 'success') => {
       setToast({ id: Date.now(), text, tone });
@@ -308,16 +336,15 @@ export default function App() {
       subtitle: string,
       category: ActivityItem['category']
     ) => {
-      setActivities((prev) => [
-        {
-          id: `ACT-${Date.now()}`,
-          title,
-          subtitle,
-          timestamp: 'Just now',
-          category,
-        },
-        ...prev,
-      ]);
+      const item: ActivityItem = {
+        id: `ACT-${Date.now()}`,
+        title,
+        subtitle,
+        timestamp: 'Just now',
+        category,
+      };
+      setActivities((prev) => [item, ...prev]);
+      void dbSync.insertActivity(item);
     },
     []
   );
@@ -329,18 +356,17 @@ export default function App() {
       role: NotificationItem['role'],
       targetPage?: AppPage
     ) => {
-      setNotifications((prev) => [
-        {
-          id: `NOTIF-${Date.now()}`,
-          title,
-          message,
-          timestamp: 'Just now',
-          role,
-          read: false,
-          targetPage,
-        },
-        ...prev,
-      ]);
+      const item: NotificationItem = {
+        id: `NOTIF-${Date.now()}`,
+        title,
+        message,
+        timestamp: 'Just now',
+        role,
+        read: false,
+        targetPage,
+      };
+      setNotifications((prev) => [item, ...prev]);
+      void dbSync.upsertNotification(item);
     },
     []
   );
@@ -399,6 +425,7 @@ export default function App() {
   const handleSaveProfile = (details: ProfileEditableDetails) => {
     if (!session) return;
     saveStoredProfile(session.role, details);
+    void dbSync.upsertProfile(session.role, details);
     setSession((prev) =>
       prev
         ? {
@@ -449,6 +476,7 @@ export default function App() {
   // Admin Student CRUD
   const handleAddStudent = (student: StudentRecord) => {
     setStudents((prev) => [student, ...prev]);
+    void dbSync.upsertStudent(student);
     addActivity(
       `New student added: ${student.name}`,
       `${student.id} · ${student.department}`,
@@ -461,18 +489,21 @@ export default function App() {
     setStudents((prev) =>
       prev.map((item) => (item.id === student.id ? student : item))
     );
+    void dbSync.upsertStudent(student);
     showToast(`Updated record for ${student.name}.`);
   };
 
   const handleDeleteStudent = (id: string) => {
     const target = students.find((s) => s.id === id);
     setStudents((prev) => prev.filter((item) => item.id !== id));
+    void dbSync.deleteStudent(id);
     showToast(`Removed ${target?.name ?? 'student'} from roster.`, 'info');
   };
 
   // Admin Exam CRUD
   const handleAddExam = (exam: ExamRecord) => {
     setExams((prev) => [exam, ...prev]);
+    void dbSync.upsertExam(exam);
     addActivity(
       `Examination created: ${exam.title}`,
       `${exam.code} · ${exam.durationMinutes} mins · ${exam.totalMarks} marks`,
@@ -485,6 +516,7 @@ export default function App() {
     setExams((prev) =>
       prev.map((item) => (item.id === exam.id ? exam : item))
     );
+    void dbSync.upsertExam(exam);
     if (exam.status === 'Active') {
       pushNotification(
         'Exam Published',
@@ -499,12 +531,14 @@ export default function App() {
   const handleDeleteExam = (id: string) => {
     const target = exams.find((e) => e.id === id);
     setExams((prev) => prev.filter((item) => item.id !== id));
+    void dbSync.deleteExam(id);
     showToast(`Deleted "${target?.title ?? 'examination'}".`, 'info');
   };
 
   // Admin Question CRUD
   const handleAddQuestion = (question: QuestionRecord) => {
     setQuestions((prev) => [...prev, question]);
+    void dbSync.upsertQuestion(question);
     addActivity(
       `New ${question.type ?? 'MCQ'} question added${
         question.source === 'AI' ? ' (AI Draft)' : ''
@@ -522,6 +556,7 @@ export default function App() {
   const handleAddManyQuestions = (newQuestions: QuestionRecord[]) => {
     if (newQuestions.length === 0) return;
     setQuestions((prev) => [...prev, ...newQuestions]);
+    void dbSync.upsertQuestions(newQuestions);
     addActivity(
       `${newQuestions.length} AI draft question(s) added`,
       `Pending staff review & approval`,
@@ -534,17 +569,22 @@ export default function App() {
 
   const handleReorderExamQuestions = (examId: string, orderedIds: string[]) => {
     const orderMap = new Map(orderedIds.map((id, idx) => [id, idx + 1]));
+    const changed: QuestionRecord[] = [];
     setQuestions((prev) =>
-      prev.map((item) =>
-        item.examId === examId && orderMap.has(item.id)
-          ? { ...item, order: orderMap.get(item.id) }
-          : item
-      )
+      prev.map((item) => {
+        if (item.examId === examId && orderMap.has(item.id)) {
+          const next = { ...item, order: orderMap.get(item.id) };
+          changed.push(next);
+          return next;
+        }
+        return item;
+      })
     );
+    if (changed.length > 0) void dbSync.upsertQuestions(changed);
   };
 
   const handleApproveAllDrafts = (examId: string) => {
-    let count = 0;
+    const changed: QuestionRecord[] = [];
     setQuestions((prev) =>
       prev.map((item) => {
         if (
@@ -552,14 +592,16 @@ export default function App() {
           (item.reviewStatus === 'Draft' ||
             item.reviewStatus === 'Pending Review')
         ) {
-          count += 1;
-          return { ...item, reviewStatus: 'Approved' };
+          const next: QuestionRecord = { ...item, reviewStatus: 'Approved' };
+          changed.push(next);
+          return next;
         }
         return item;
       })
     );
-    if (count > 0) {
-      showToast(`Approved ${count} question(s).`);
+    if (changed.length > 0) {
+      void dbSync.upsertQuestions(changed);
+      showToast(`Approved ${changed.length} question(s).`);
     }
   };
 
@@ -568,6 +610,7 @@ export default function App() {
     publishedNow: boolean
   ) => {
     setResults((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+    void dbSync.upsertResult(updated);
     if (publishedNow) {
       addActivity(
         `Final result published: ${updated.studentName}`,
@@ -590,17 +633,20 @@ export default function App() {
     setQuestions((prev) =>
       prev.map((item) => (item.id === question.id ? question : item))
     );
+    void dbSync.upsertQuestion(question);
     showToast('Updated question.');
   };
 
   const handleDeleteQuestion = (id: string) => {
     setQuestions((prev) => prev.filter((item) => item.id !== id));
+    void dbSync.deleteQuestion(id);
     showToast('Deleted question.', 'info');
   };
 
   // Admin Syllabus CRUD (reflects immediately in student read-only view)
   const handleAddSyllabus = (item: SubjectSyllabusRecord) => {
     setSyllabi((prev) => [item, ...prev]);
+    void dbSync.upsertSyllabus(item);
     addActivity(
       `Syllabus added: ${item.name}`,
       `${item.code} · ${item.year} · ${item.status}`,
@@ -619,6 +665,7 @@ export default function App() {
 
   const handleUpdateSyllabus = (item: SubjectSyllabusRecord) => {
     setSyllabi((prev) => prev.map((s) => (s.id === item.id ? item : s)));
+    void dbSync.upsertSyllabus(item);
     addActivity(
       `Syllabus updated: ${item.name}`,
       `${item.code} · ${item.status}`,
@@ -630,12 +677,14 @@ export default function App() {
   const handleDeleteSyllabus = (id: string) => {
     const target = syllabi.find((s) => s.id === id);
     setSyllabi((prev) => prev.filter((s) => s.id !== id));
+    void dbSync.deleteSyllabus(id);
     showToast(`Deleted syllabus "${target?.name ?? 'item'}".`, 'info');
   };
 
   // Admin Topics CRUD (reflects immediately in student read-only view)
   const handleAddTopic = (topic: TopicRecord) => {
     setTopics((prev) => [topic, ...prev]);
+    void dbSync.upsertTopic(topic);
     addActivity(
       `Topic added: ${topic.title}`,
       `${topic.subject} · ${topic.unit}`,
@@ -646,18 +695,21 @@ export default function App() {
 
   const handleUpdateTopic = (topic: TopicRecord) => {
     setTopics((prev) => prev.map((t) => (t.id === topic.id ? topic : t)));
+    void dbSync.upsertTopic(topic);
     showToast(`Updated topic "${topic.title}".`);
   };
 
   const handleDeleteTopic = (id: string) => {
     const target = topics.find((t) => t.id === id);
     setTopics((prev) => prev.filter((t) => t.id !== id));
+    void dbSync.deleteTopic(id);
     showToast(`Deleted topic "${target?.title ?? 'topic'}".`, 'info');
   };
 
   // Support Tickets (shared between Student & Admin)
   const handleCreateTicket = (ticket: SupportTicketRecord) => {
     setTickets((prev) => [ticket, ...prev]);
+    void dbSync.upsertTicket(ticket);
     addActivity(
       `Support ticket raised: ${ticket.id}`,
       `${ticket.requesterName} · ${ticket.category}`,
@@ -674,6 +726,7 @@ export default function App() {
 
   const handleUpdateTicket = (ticket: SupportTicketRecord) => {
     setTickets((prev) => prev.map((t) => (t.id === ticket.id ? ticket : t)));
+    void dbSync.upsertTicket(ticket);
     if (ticket.requesterRole === 'student') {
       pushNotification(
         `Ticket ${ticket.id} Updated`,
@@ -687,6 +740,7 @@ export default function App() {
 
   const handleDeleteTicket = (id: string) => {
     setTickets((prev) => prev.filter((t) => t.id !== id));
+    void dbSync.deleteTicket(id);
     showToast(`Removed ticket ${id}.`, 'info');
   };
 
@@ -696,18 +750,20 @@ export default function App() {
       showToast('Reminder is already set for this examination.', 'info');
       return;
     }
+    const record: ExamReminderRecord = {
+      examId: exam.id,
+      examTitle: exam.title,
+      examCode: exam.code,
+      subject: exam.subject,
+      scheduledDate: exam.scheduledDate,
+      scheduledTime: exam.scheduledTime,
+      createdAt: new Date().toISOString(),
+    };
     setReminders((prev) => ({
       ...prev,
-      [exam.id]: {
-        examId: exam.id,
-        examTitle: exam.title,
-        examCode: exam.code,
-        subject: exam.subject,
-        scheduledDate: exam.scheduledDate,
-        scheduledTime: exam.scheduledTime,
-        createdAt: new Date().toISOString(),
-      },
+      [exam.id]: record,
     }));
+    void dbSync.upsertReminder(record);
     showToast(`Reminder saved for "${exam.title}".`);
   };
 
@@ -718,6 +774,7 @@ export default function App() {
       delete next[examId];
       return next;
     });
+    void dbSync.deleteReminder(examId);
     showToast('Exam reminder cancelled.', 'info');
   };
 
@@ -729,6 +786,7 @@ export default function App() {
 
   const handleSubmitExam = (result: ExamResultRecord) => {
     setResults((prev) => [result, ...prev]);
+    void dbSync.upsertResult(result);
     setSelectedResultId(result.id);
     setActiveExam(null);
     setPage('results');
@@ -795,9 +853,11 @@ export default function App() {
   };
 
   const handleMarkNotificationRead = (id: string) => {
+    const target = notifications.find((n) => n.id === id);
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n))
     );
+    if (target) void dbSync.upsertNotification({ ...target, read: true });
   };
 
   const handleMarkAllNotificationsRead = () => {
@@ -807,10 +867,12 @@ export default function App() {
         n.role === 'all' || n.role === session.role ? { ...n, read: true } : n
       )
     );
+    void dbSync.markAllNotificationsRead(session.role);
   };
 
   const handleSavePreferences = (prefs: PortalPreferences) => {
     setPreferences(prefs);
+    void dbSync.upsertPreferences(prefs);
     showToast('Portal preferences saved.');
   };
 
